@@ -568,22 +568,64 @@
   }
 
   // --- Rendering ---
+  function drawVolcanicBackdrop() {
+    // Subtle pulsing magma veins beneath the obsidian surface
+    const pulse = 0.45 + 0.25 * Math.sin(state.time * 1.4);
+    ctx.save();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = `rgba(255, 107, 26, ${0.14 * pulse})`;
+    ctx.shadowColor = '#ff6b1a';
+    ctx.shadowBlur = 14;
+
+    const veins = [
+      [[0.05, 0.92], [0.18, 0.78], [0.34, 0.85], [0.48, 0.72]],
+      [[0.95, 0.88], [0.78, 0.74], [0.64, 0.82], [0.52, 0.68]],
+      [[0.12, 0.14], [0.28, 0.22], [0.42, 0.12]],
+      [[0.88, 0.16], [0.72, 0.24], [0.58, 0.14]]
+    ];
+    for (const vein of veins) {
+      ctx.beginPath();
+      vein.forEach(([vx, vy], idx) => {
+        const px = vx * view.w;
+        const py = vy * view.h;
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawPlaten(center, title, isMaster) {
     const r = view.platenRadius;
     ctx.save();
     ctx.translate(center.x, center.y);
 
-    // Obsidian disc
+    // Outer holographic glow ring
     ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fillStyle = isMaster ? '#10131c' : '#0b0c12';
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = isMaster ? '#3a3f54' : '#d4a853';
+    ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+    ctx.strokeStyle = isMaster ? 'rgba(168, 85, 247, 0.35)' : 'rgba(0, 240, 255, 0.4)';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Subtle drafting grid
-    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    // Obsidian disc with volcanic radial gradient
+    const grad = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
+    grad.addColorStop(0, isMaster ? '#151226' : '#0c1524');
+    grad.addColorStop(1, '#07060b');
+
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = isMaster ? '#a855f7' : '#00f0ff';
+    ctx.shadowColor = isMaster ? '#a855f7' : '#00f0ff';
+    ctx.shadowBlur = 16;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Subtle futuristic drafting grid
+    ctx.strokeStyle = isMaster ? 'rgba(168, 85, 247, 0.09)' : 'rgba(0, 240, 255, 0.09)';
     ctx.lineWidth = 1;
     const step = r / 4;
     for (let g = -3; g <= 3; g++) {
@@ -600,16 +642,16 @@
     }
 
     // Label
-    ctx.fillStyle = '#8b93a7';
-    ctx.font = '600 11px Inter, sans-serif';
+    ctx.fillStyle = isMaster ? '#c084fc' : '#00f0ff';
+    ctx.font = '700 11px Inter, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(title, 0, -r - 14);
+    ctx.fillText(title, 0, -r - 16);
 
     ctx.restore();
   }
 
   function drawPantographArm(x1, y1, x2, y2) {
-    // Two-segment articulated brass/obsidian linkage
+    // Two-segment articulated futuristic obsidian/cyan/lava linkage
     const mx = (x1 + x2) * 0.5;
     const my = (y1 + y2) * 0.5 - 28;
 
@@ -618,16 +660,18 @@
     ctx.lineJoin = 'round';
 
     // Outer obsidian casing
-    ctx.strokeStyle = '#1f2333';
-    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#141322';
+    ctx.lineWidth = 9;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(mx, my);
     ctx.lineTo(x2, y2);
     ctx.stroke();
 
-    // Inner brass rod
-    ctx.strokeStyle = '#d4a853';
+    // Inner glowing cyan/purple energy conduit
+    ctx.strokeStyle = '#00f0ff';
+    ctx.shadowColor = '#00f0ff';
+    ctx.shadowBlur = 10;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
@@ -635,8 +679,9 @@
     ctx.lineTo(x2, y2);
     ctx.stroke();
 
-    // Joint rivet
-    ctx.fillStyle = '#d4a853';
+    // Joint rivet with orange lava core
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ff6b1a';
     ctx.beginPath();
     ctx.arc(mx, my, 4.5, 0, Math.PI * 2);
     ctx.fill();
@@ -651,6 +696,7 @@
       ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
     }
 
+    drawVolcanicBackdrop();
     drawPlaten(view.leftCenter, 'MASTER PLATEN', true);
     drawPlaten(view.rightCenter, 'OBSIDIAN SLATE', false);
 
@@ -667,7 +713,7 @@
         ctx.moveTo(a.x * r, a.y * r);
         ctx.lineTo(b.x * r, b.y * r);
         ctx.lineWidth = a.hit && b.hit ? 5 : 4;
-        ctx.strokeStyle = a.hit && b.hit ? '#4deeea' : 'rgba(212, 168, 83, 0.35)';
+        ctx.strokeStyle = a.hit && b.hit ? '#00f0ff' : 'rgba(255, 158, 44, 0.42)';
         ctx.stroke();
       }
     }
@@ -730,18 +776,21 @@
     drawPantographArm(view.pivot.x, view.pivot.y, mx, my);
     drawPantographArm(view.pivot.x, view.pivot.y, sx, sy);
 
-    // Central brass pivot
-    ctx.fillStyle = '#d4a853';
+    // Central lava/purple pivot
+    ctx.fillStyle = '#ff6b1a';
+    ctx.shadowColor = '#ff6b1a';
+    ctx.shadowBlur = 14;
     ctx.beginPath();
     ctx.arc(view.pivot.x, view.pivot.y, 8, 0, Math.PI * 2);
     ctx.fill();
+    ctx.shadowBlur = 0;
 
-    // Master Stylus handle
-    ctx.fillStyle = '#d4a853';
+    // Master Stylus handle (purple/lava)
+    ctx.fillStyle = '#c084fc';
     ctx.beginPath();
     ctx.arc(mx, my, 8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#090a0f';
+    ctx.strokeStyle = '#07060b';
     ctx.lineWidth = 2;
     ctx.stroke();
 
